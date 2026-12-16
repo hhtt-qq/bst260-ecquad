@@ -20,7 +20,7 @@ library(ecquad)
 beta <- c(6, -0.4, 0.17)
 x <- seq(-7.5, 7, by = 0.5)
 sigma <- 2.08
-seed <- 830
+seed <- as.integer("0830")
 
 chk <- check_design(beta, x, sigma, ylim = c(0, 22))
 ```
