@@ -1,3 +1,5 @@
+
+[![R-CMD-check](https://github.com/hhtt-qq/bst260-ecquad/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/hhtt-qq/bst260-ecquad/actions/workflows/R-CMD-check.yaml)
 # Extra Credit Problem: Fitting a Quadratic by Hand and by Machine
 
 Dec 6, 2026 

@@ -162,7 +162,7 @@ knitr::include_graphics(
 
 ## 6. Do the standard errors mean what we say?
 
-```{r mc, cache = TRUE}
+```{r mc, cache=FALSE}
 
 mc <- mc_check(
   beta, x, sigma,
