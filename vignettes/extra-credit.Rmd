@@ -37,38 +37,183 @@ knitr::kable(
 )
 ```
 
+
 ## 3. Data entry
 
+**Option B: AI transcription**
+
+AI model: GPT-6
+The 30 observed points were read from the uploaded graph-paper PDF using the knownx coordinates and the 1 mm grid.
+prompt :"This is my handwritten icon, please read the red dot"
+Input: PDF.pdf (one-page annotated graph).
+
+
 ```{r import}
-## Option A: typed by hand from your paper
-## paper <- read.csv(system.file("extdata", "typed.csv", package = "ecquad"))
-## Option B: transcribed by an AI from your photo (record the tool and prompt)
-## ai <- read.csv(system.file("extdata", "ai.csv", package = "ecquad"))
-paper <- data.frame(x = dat$x, y = dat$y1)   # placeholder: replace with your import
-compare_datasets(data.frame(x = dat$x, y = dat$y1), paper)
+
+paper <- read.csv(
+  system.file(
+    "extdata", "ai.csv",
+    package = "ecquad",
+    mustWork = TRUE
+  )
+)
+
+truth <- data.frame(
+  x = dat$x,
+  y = dat$y1
+)
+
+comparison <- compare_datasets(truth, paper)
+
+data.frame(
+  n_wrong = comparison$n_wrong,
+  max_abs_diff = comparison$max_abs_diff,
+  rmse = comparison$rmse
+)
+
 ```
+
+The AI transcription differed from the R-generated data at one x value: x = -2.5 was read as 7.1 instead of 7.0.
+This discrepancy was retained because it may reflect plotting or digitization error.
+
 
 ## 4. Fit
 
 ```{r fit}
-res <- fit_quad(transform(paper, y1 = y), "y1", beta)
-knitr::kable(res$table, digits = 3)
-res$sigma_hat
+
+res <- fit_quad(
+  transform(paper, y1 = y),
+  "y1",
+  beta
+)
+
+knitr::kable(res$table, digits = 4)
+
+knitr::kable(data.frame(
+  assigned_sigma = sigma,
+  estimated_sigma = res$sigma_hat
+))
+
+X <- cbind(1, paper$x, paper$x^2)
+V <- res$sigma_hat^2 * solve(crossprod(X))
+
+se_check <- data.frame(
+  parameter = c("b0", "b1", "b2"),
+  matrix_se = sqrt(diag(V)),
+  lm_se = summary(res$fit)$coefficients[, 2]
+)
+
+knitr::kable(se_check, digits = 6)
+
+round(cov2cor(vcov(res$fit)), 3)
 ```
 
 ## 5. Overlay
 
 ```{r overlay}
-plot_overlay(transform(paper, y1 = y), res$fit, beta)
-curve_table(res$fit, seq(-7, 7, by = 1))   # draw these points on your paper
+
+# Data, fitted curve, and true curve
+plot_overlay(
+  transform(paper, y1 = y),
+  res$fit,
+  beta
+)
+
+# Fitted curve coordinates
+fitted_points <- curve_table(
+  res$fit,
+  seq(-7, 7, by = 1)
+)
+
+knitr::kable(fitted_points, digits = 3)
+
+# Residual plot
+plot(
+  fitted(res$fit),
+  resid(res$fit),
+  pch = 19,
+  xlab = "Fitted values",
+  ylab = "Residuals",
+  main = "Residuals vs Fitted"
+)
+
+abline(h = 0, col = "red", lty = 2)
+
+```
+
+
+### Original hand-drawn graph
+
+```{r original-photo, echo=FALSE, out.width="85%"}
+knitr::include_graphics(
+  system.file("extdata", "paper_before_fit.jpg",
+              package = "ecquad", mustWork = TRUE)
+)
+```
+
+### Graph with fitted curve
+
+```{r fitted-photo, echo=FALSE, out.width="85%"}
+knitr::include_graphics(
+  system.file("extdata", "paper_after_fit.jpg",
+              package = "ecquad", mustWork = TRUE)
+)
 ```
 
 ## 6. Do the standard errors mean what we say?
 
 ```{r mc, cache = TRUE}
-knitr::kable(mc_check(beta, x, sigma, nrep = 1000), digits = 3)
+
+mc <- mc_check(
+  beta, x, sigma,
+  nrep = 1000,
+  seed = seed
+)
+
+knitr::kable(
+  mc,
+  digits = 4,
+  caption = "Monte Carlo standard errors and coverage"
+)
+
 ```
 
-## 7. Reflection
 
-Write 150-300 words (see the assignment).
+## 7. Rounding Error Analysis
+
+```{r rounding}
+fit_exact <- fit_quad(dat, "y", beta)
+fit_rounded <- fit_quad(dat, "y1", beta)
+
+rounding_comparison <- data.frame(
+  term = c("b0", "b1", "b2"),
+  exact_estimate = fit_exact$table$estimate,
+  rounded_estimate = fit_rounded$table$estimate,
+  exact_se = fit_exact$table$se,
+  rounded_se = fit_rounded$table$se
+)
+
+knitr::kable(rounding_comparison, digits = 4)
+
+# Compare to two decimal places
+knitr::kable(
+  data.frame(
+    term = rounding_comparison$term,
+    exact_estimate = round(fit_exact$table$estimate, 2),
+    rounded_estimate = round(fit_rounded$table$estimate, 2),
+    exact_se = round(fit_exact$table$se, 2),
+    rounded_se = round(fit_rounded$table$se, 2)
+  )
+)
+
+round(cov2cor(vcov(res$fit)), 3)
+```
+
+
+## 8. Reflection
+
+In this experiment, I simulated 30 observations from a quadratic model, plotted rounded responses, and fitted a regression to values transcribed from the graph. The 95% confidence intervals for all three coefficients contained their true values. However, this is not guaranteed in every sample. Across 1,000 simulations, the coverage rates were 93.7%, 94.6%, and 95.7%, which are reasonably close to the nominal 95%.
+
+Rounding had little practical effect. The intercept changed from 6.39 to 6.40 and the linear coefficient from -0.52 to -0.51 when reported to two decimal places, while the quadratic coefficient and all three standard errors remained unchanged at that precision. The graph-to-CSV step differed from the R-generated rounded values at only one of 30 points. The maximum difference was 0.1 and the RMSE was 0.0183. Since rounding to one decimal changes an observation by at most 0.05, the largest observed additional discrepancy was associated with plotting or transcription; these two sources cannot be distinguished from this comparison alone.
+
+The intercept and quadratic coefficient estimates had the strongest correlation (-0.744). Changes in curvature can be partly compensated by changes in the intercept over this x range. The AI read 29 points correctly but reported 7.1 instead of 7.0 at x = -2.5. Without the original data, I would check that point against the grid and independently transcribe or digitize it a second time.
