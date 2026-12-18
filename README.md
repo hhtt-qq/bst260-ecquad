@@ -2,6 +2,18 @@
 
 Dec 6, 2026 
 
+
+# BST260 Quadratic Regression Extra Credit
+
+An R package analyzing quadratic regressionusing simulated and hand-plotted data.
+
+Install:
+`remotes::install_github("hhtt-qq/bst260-ecquad")`
+
+Build the report:
+`devtools::build_vignettes()`
+
+
 ## Overview and learning goals
 
 You will build one small dataset three ways (computed, plotted by hand, digitized), fit a quadratic regression to it, and package the whole analysis as a reproducible R package on GitHub. The point is to see what least squares does, where its standard errors come from, and how much a measurement or transcription step can matter.
