@@ -1,8 +1,8 @@
 ---
 title: "Extra credit: fitting a quadratic to hand-plotted data"
-author: "Your Name"
+author: "Shengtian Huang"
 date: "`r Sys.Date()`"
-output: rmarkdown::html_vignette
+output: rmarkdown::pdf_document
 vignette: >
   %\VignetteIndexEntry{Extra credit: fitting a quadratic to hand-plotted data}
   %\VignetteEngine{knitr::rmarkdown}
